@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Non Balance Lao — ລະບົບຄຸ້ມຄອງສາງສິນຄ້າ ແລະ ເບີກສິນຄ້າ</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #0f172a;
+    --emerald: #059669;
+    --emerald-bg: #ecfdf5;
+    --emerald-border: #a7f3d0;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --rose: #e11d48;
+    --rose-bg: #fff1f2;
+    --rose-border: #fecdd3;
+  }
+  body {
+    font-family: 'Noto Sans Lao', 'Phetsarath OT', 'Saysettha OT', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (min-width: 640px) {
+    body {
+      background: var(--bg);
+    }
+    #app {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+      overflow-x: hidden;
+      position: relative;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 24px 100px;
+    }
+    .stack {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .float-cart {
+      max-width: 500px;
+    }
+    .modal-box {
+      max-width: 600px;
+      border-radius: 16px;
+      margin: auto;
+    }
+    .backdrop {
+      align-items: center;
+    }
+  }
+  @media (max-width: 639px) {
+    #app {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+  }
+  button, input, select { font-family: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  /* Login */
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .login-card { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 26px; padding: 28px 20px; box-shadow: 0 12px 30px rgba(15,23,42,0.06); text-align: center; }
+  .brand-badge { width: 52px; height: 52px; border-radius: 16px; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; margin-bottom: 12px; }
+  .login-title { font-size: 20px; font-weight: 800; }
+  .login-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 18px 0 10px; }
+  .pin-dot { width: 48px; height: 48px; border-radius: 14px; border: 2px solid var(--border); background: #f8fafc; display: flex; align-items: center; justify-content: center; }
+  .pin-dot.filled { border-color: var(--primary); background: var(--primary); }
+  .pin-dot.filled::after { content: ''; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
+  .pin-dot.err { border-color: var(--rose); background: var(--rose-bg); }
+  .err-text { color: var(--rose); font-size: 12px; font-weight: 600; min-height: 18px; margin-bottom: 8px; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; margin: 0 auto; }
+  .key-btn { height: 54px; border-radius: 14px; background: #f8fafc; border: 1px solid var(--border); font-size: 19px; font-weight: 700; color: var(--text); }
+  .key-btn:active { background: var(--primary); color: #fff; }
+  .key-btn.ghost { background: transparent; border-color: transparent; font-size: 12px; color: var(--muted); }
+  .demo-box { margin-top: 20px; padding-top: 14px; border-top: 1px solid #f1f5f9; text-align: left; }
+  .demo-label { font-size: 11px; font-weight: 700; color: #94a3b8; margin-bottom: 8px; }
+  .demo-grid { display: flex; flex-direction: column; gap: 6px; }
+  .demo-btn { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
+  .demo-btn strong { font-size: 12px; color: var(--text); }
+  .demo-btn span { font-size: 11px; color: var(--muted); }
+
+  /* Topbar */
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .topbar-inner { padding: 0 14px; height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand-row { display: flex; align-items: center; gap: 8px; }
+  .brand-mini { width: 32px; height: 32px; border-radius: 10px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+  .nav-pills { display: flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 10px; }
+  .nav-pill { height: 32px; padding: 0 10px; border-radius: 8px; font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .nav-pill.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .btn { height: 38px; padding: 0 12px; border-radius: 11px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .btn-dark { background: var(--primary); color: #fff; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--rose-bg); border: 1px solid var(--rose-border); color: var(--rose); }
+
+  /* Layout */
+  .container { padding: 14px 14px 100px; }
+  .row-between { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .h2 { font-size: 17px; font-weight: 800; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 14px; text-align: left; width: 100%; }
+  .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .kpi-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+  th { background: #f8fafc; padding: 10px 12px; font-weight: 700; color: #475569; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+  tr:last-child td { border-bottom: none; }
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+
+  /* Cards */
+  .prod-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; }
+  .prod-img-box { position: relative; aspect-ratio: 16/10; background: #f1f5f9; overflow: hidden; }
+  .prod-img-box img { width: 100%; height: 100%; object-fit: cover; }
+  .badge { position: absolute; top: 8px; padding: 3px 9px; border-radius: 7px; font-size: 11px; font-weight: 700; }
+  .badge-sku { left: 8px; background: rgba(255,255,255,0.95); color: #334155; border: 1px solid var(--border); }
+  .badge-ok { right: 8px; background: var(--emerald); color: #fff; }
+  .badge-out { right: 8px; background: var(--rose); color: #fff; }
+  .badge-cart { bottom: 8px; right: 8px; top: auto; background: var(--primary); color: #fff; border-radius: 99px; }
+  .prod-body { padding: 12px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .swatch-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: #f8fafc; border: 1px solid var(--border); font-size: 11px; color: #475569; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #cbd5e1; display: inline-block; flex-shrink: 0; }
+  .size-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .size-chip { padding: 2px 6px; border-radius: 5px; background: #f1f5f9; font-size: 11px; font-weight: 700; color: #334155; }
+  .prod-foot { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
+
+  /* Floating Cart */
+  .float-cart { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 406px; z-index: 30; background: var(--primary); color: #fff; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 15px 30px rgba(15,23,42,0.3); }
+
+  /* Modals */
+  .backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,0.65); display: flex; align-items: flex-end; justify-content: center; }
+  .modal-box { background: #fff; width: 100%; max-width: 430px; max-height: 92vh; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+  .modal-foot { padding: 12px 16px; background: #f8fafc; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+  /* Controls */
+  .input { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; width: 100%; background: #fff; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; height: 36px; background: #fff; }
+  .stepper button { width: 30px; height: 100%; font-weight: 700; font-size: 15px; }
+  .stepper input { width: 34px; height: 100%; border: none; text-align: center; font-weight: 700; font-size: 13px; }
+  .pill-tab { height: 36px; padding: 0 12px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #fff; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  .pill-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .status-pill { padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; display: inline-block; }
+  .st-ok { background: var(--emerald-bg); color: var(--emerald); }
+  .st-edit { background: var(--amber-bg); color: var(--amber); }
+  .st-cancel { background: var(--rose-bg); color: var(--rose); }
+  .banner-ok { background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: #065f46; padding: 12px 14px; border-radius: 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function() {
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA9_LF2bXlAVPecElfyFAjcZBP_q0a16o0",
+    authDomain: "non-balance.firebaseapp.com",
+    databaseURL: "https://non-balance-default-rtdb.firebaseio.com",
+    projectId: "non-balance",
+    storageBucket: "non-balance.firebasestorage.app",
+    messagingSenderId: "762516451410",
+    appId: "1:762516451410:web:fb173b65a4eda622ba6f8b"
+  };
+  try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); } catch(e) {}
+  const db = (typeof firebase !== 'undefined' && firebase.database) ? firebase.database() : null;
+
+
+  function makeSvgImg(title, bg) {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><rect width="600" height="360" fill="' + bg + '"/><circle cx="300" cy="155" r="64" fill="#ffffff" fill-opacity="0.12"/><text x="300" y="165" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="28" font-weight="700">' + title + '</text><text x="300" y="275" text-anchor="middle" fill="#ffffff" fill-opacity="0.7" font-family="sans-serif" font-size="14">NON BALANCE LAO</text></svg>';
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  var COLOR_PALETTE = [{"name": "ຂາວບໍລິສຸດ", "hex": "#FFFFFF"}, {"name": "ດຳສະໜິດ", "hex": "#0F172A"}, {"name": "ຟ້າຄາມ", "hex": "#2563EB"}, {"name": "ຟ້າທະເລ", "hex": "#0284C7"}, {"name": "ຂຽວມໍລະກົດ", "hex": "#059669"}, {"name": "ຂຽວໝາກກອກ", "hex": "#4D5D53"}, {"name": "ແດງກະດົກ", "hex": "#DC2626"}, {"name": "ແດງເລືອດໝູ", "hex": "#7F1D1D"}, {"name": "ສົ້ມອິດ", "hex": "#EA580C"}, {"name": "ເຫຼືອງມັດສະຕາດ", "hex": "#CA8A04"}, {"name": "ມ່ວງອົງຸ່ນ", "hex": "#7C3AED"}, {"name": "ບົວອ່ອນ", "hex": "#EC4899"}, {"name": "ນ້ຳຕານເອີທ໌ໂທນ", "hex": "#8C6239"}, {"name": "ຄຣີມເບຈ", "hex": "#E5D3B3"}, {"name": "ເທາຊາໂຄລ", "hex": "#334155"}, {"name": "ເງິນເມທາລິກ", "hex": "#94A3B8"}];
+
+  var KEYS = {
+    USERS: 'atelier_mobile_users_v1',
+    PRODUCTS: 'atelier_mobile_products_v1',
+    ORDERS: 'atelier_mobile_orders_v1',
+    AUDIT: 'atelier_mobile_audit_v1'
+  };
+
+  var DEFAULT_USERS = [
+    { id: 'usr-owner-1', name: 'ທ່ານ ທະນັດ (ເຈົ້າຂອງຮ້ານ)', pin: '9999', role: 'OWNER' },
+    { id: 'usr-staff-1', name: 'ນັດຖະພົນ (ພະນັກງານຂາຍ A)', pin: '1111', role: 'STAFF' },
+    { id: 'usr-staff-2', name: 'ກັນຍາ (ພະນັກງານຂາຍ B)', pin: '2222', role: 'STAFF' }
+  ];
+
+  var DEFAULT_PRODUCTS = [];
+
+  var DEFAULT_ORDERS = [];
+
+  var mem = {};
+  function readStore(k, fb) {
+    try {
+      var r = window.localStorage.getItem(k);
+      if (r) return JSON.parse(r);
+      window.localStorage.setItem(k, JSON.stringify(fb));
+      return JSON.parse(JSON.stringify(fb));
+    } catch (e) {
+      if (!mem[k]) mem[k] = JSON.parse(JSON.stringify(fb));
+      return mem[k];
+    }
+  }
+  function writeStore(k, v) {
+    mem[k] = v;
+    try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+    if (db) {
+      db.ref('shared/' + k).set(v);
+    }
+  }
+
+  var state = {
+    users: readStore(KEYS.USERS, DEFAULT_USERS),
+    products: readStore(KEYS.PRODUCTS, DEFAULT_PRODUCTS),
+    orders: readStore(KEYS.ORDERS, DEFAULT_ORDERS),
+    auditLogs: readStore(KEYS.AUDIT, []),
+    currentUser: null,
+    pinInput: '',
+    pinError: '',
+    staffSearch: '',
+    staffCategory: 'ALL',
+    activeProductId: null,
+    matrixDraft: {},
+    cart: [],
+    cartDrawerOpen: false,
+    myHistoryOpen: false,
+    lastReceiptNo: '',
+    ownerSection: 'ANALYTICS',
+    ownerTab: 'DASHBOARD',
+    ownerPeriod: 'DAILY',
+    stockModalOpen: false,
+    detailOrderId: null,
+    editOrderId: null,
+    editOrderDraft: [],
+    editOrderReason: '',
+    editOrderError: '',
+    editProductDraft: null,
+    editProductError: '',
+    editUserId: null,
+    staffFormError: ''
+  };
+
+  function isToday(iso) {
+    var d = new Date(iso), n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  }
+  function isThisMonth(iso) {
+    var d = new Date(iso), n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function render() {
+    var root = document.getElementById('app');
+    if (!state.currentUser) {
+      root.innerHTML = renderLogin();
+      return;
+    }
+    var isOwner = state.currentUser.role === 'OWNER';
+    root.innerHTML =
+      '<header class="topbar"><div class="topbar-inner">' +
+        '<div class="brand-row"><div style="display:inline-flex;align-items:center"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="36" rx="10" fill="#0F172A"/><path d="M8 25V11L17.5 23V11" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.5 12.5L28 18L22.5 23.5" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="11" r="2" fill="#38BDF8"/></svg></div><div><div style="font-size:13px;font-weight:800">Non Balance Lao</div><div style="font-size:10px;color:var(--muted)">' + (isOwner ? 'ຜູ້ບໍລິຫານ' : 'ພະນັກງານ') + '</div></div></div>' +
+        (isOwner ? '<div class="nav-pills"><button class="nav-pill ' + (state.ownerSection === 'ANALYTICS' ? 'active' : '') + '" data-action="owner-sec" data-val="ANALYTICS">ລາຍງານ/ບິນ</button><button class="nav-pill ' + (state.ownerSection === 'INVENTORY' ? 'active' : '') + '" data-action="owner-sec" data-val="INVENTORY">ຄັງສິນຄ້າ</button></div>' : '') +
+        '<button class="btn btn-outline" style="height:34px;padding:0 10px;font-size:11px" data-action="logout">ອອກ</button>' +
+      '</div></header>' +
+      '<main class="container">' + (!isOwner ? renderStaff() : (state.ownerSection === 'INVENTORY' ? renderOwnerInventory() : renderOwnerAnalytics())) + '</main>';
+  }
+
+  function renderLogin() {
+    var dots = [0,1,2,3].map(function(i) {
+      return '<div class="pin-dot ' + (state.pinError ? 'err' : (i < state.pinInput.length ? 'filled' : '')) + '"></div>';
+    }).join('');
+    var keys = ['1','2','3','4','5','6','7','8','9'].map(function(d) {
+      return '<button class="key-btn mono" data-action="pin-digit" data-val="' + d + '">' + d + '</button>';
+    }).join('');
+    return '<div class="login-wrap"><div class="login-card">' +
+      '<div style="display:inline-flex;margin-bottom:12px"><svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="56" height="56" rx="18" fill="#0F172A"/><rect x="2" y="2" width="52" height="52" rx="16" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5"/><path d="M13 38V18L27.5 35.5V18" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 19.5L43 28L35 36.5" stroke="#38BDF8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43.5" cy="17.5" r="3" fill="#38BDF8"/></svg></div>' +
+      '<div class="login-title">Non Balance Lao</div>' +
+      '<div class="login-sub">ລະບົບຄຸ້ມຄອງສາງສິນຄ້າ ແລະ ເບີກສິນຄ້າ (Mobile)</div>' +
+      '<div style="font-size:12px;color:var(--muted);margin-top:18px;font-weight:600">ປ້ອນລະຫັດ PIN 4 ຫຼັກ</div>' +
+      '<div class="pin-dots">' + dots + '</div>' +
+      '<div class="err-text">' + esc(state.pinError) + '</div>' +
+      '<div class="keypad">' + keys + '<button class="key-btn ghost" data-action="pin-clear">ລ້າງ</button><button class="key-btn mono" data-action="pin-digit" data-val="0">0</button><button class="key-btn ghost" data-action="pin-back">⌫</button></div>' +
+
+    '</div></div>';
+  }
+
+  function renderStaff() {
+    var u = state.currentUser;
+    var myOrders = state.orders.filter(function(o) { return o.staffId === u.id; });
+    var todayQty = 0, todayVal = 0, todayBills = 0;
+    myOrders.forEach(function(o) {
+      if (o.status !== 'CANCELLED' && isToday(o.createdAt)) {
+        todayQty += o.totalItems;
+        todayVal += o.totalValue;
+        todayBills += 1;
+      }
+    });
+    var cats = ['ALL'].concat(Array.from(new Set(state.products.map(function(p) { return p.category; }))));
+    var q = state.staffSearch.trim().toLowerCase();
+    var filtered = state.products.filter(function(p) {
+      var catOk = state.staffCategory === 'ALL' || p.category === state.staffCategory;
+      var qOk = !q
